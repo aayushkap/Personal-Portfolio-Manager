@@ -681,12 +681,17 @@ class PortfolioQuery(PortfolioReturnsMixin):
             Returns
         -
             dict
-                Contains total market value and a list of allocation weights.
-                Example: {"by": "sector", "total_market_value": 1000, "allocations": [...]}
+                Contains total market value, total cost basis in AED, and
+                allocation weights with per-group cost basis in AED.
         """
         holdings = self.holdings()
         if holdings.empty:
-            return {"by": by, "total_market_value": 0.0, "allocations": []}
+            return {
+                "by": by,
+                "total_market_value": 0.0,
+                "total_cost_basis_aed": 0.0,
+                "allocations": [],
+            }
 
         tx = self.transactions()
         meta = tx.drop_duplicates("ticker")[["ticker", "sector", "exchange"]].set_index(
@@ -699,26 +704,36 @@ class PortfolioQuery(PortfolioReturnsMixin):
 
         key = {"position": "ticker", "sector": "sector", "exchange": "exchange"}[by]
         grouped = (
-            holdings.groupby(key, dropna=False)["market_value_aed"]
+            holdings.groupby(key, dropna=False)[
+                ["market_value_aed", "cost_basis_aed"]
+            ]
             .sum()
-            .sort_values(ascending=False)
+            .sort_values("market_value_aed", ascending=False)
         )
 
-        total_mv = float(grouped.sum())
+        total_mv = float(grouped["market_value_aed"].sum())
+        total_cost_basis = float(grouped["cost_basis_aed"].sum())
         if total_mv == 0:
-            return {"by": by, "total_market_value": 0.0, "allocations": []}
+            return {
+                "by": by,
+                "total_market_value": 0.0,
+                "total_cost_basis_aed": total_cost_basis,
+                "allocations": [],
+            }
 
         allocations = [
             {
                 "name": str(name),
-                "market_value": float(value),
-                "weight": float(value / total_mv),
+                "market_value": float(row["market_value_aed"]),
+                "cost_basis_aed": float(row["cost_basis_aed"]),
+                "weight": float(row["market_value_aed"] / total_mv),
             }
-            for name, value in grouped.items()
+            for name, row in grouped.iterrows()
         ]
 
         return {
             "by": by,
             "total_market_value": total_mv,
+            "total_cost_basis_aed": total_cost_basis,
             "allocations": allocations,
         }

@@ -1,16 +1,17 @@
 # app/api/correlation.py
 
-from typing import List, Literal
+from typing import Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from app.services.correlation import CorrelationModule, Period
 from app.api.deps import get_correlation_module
+from app.api.schema import ShortStrList
 
 router = APIRouter(prefix="/correlation", tags=["Correlation"])
 
 
 class CorrelationRequest(BaseModel):
-    instruments: List[str]
+    instruments: ShortStrList
     period: Period = "1y"
     mode: Literal["pearson", "regression"] = "pearson"
 

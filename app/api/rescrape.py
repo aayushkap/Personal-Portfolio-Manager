@@ -1,19 +1,29 @@
-from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+from pydantic import BaseModel, Field
 
+from app.api.schema import MAX_TICKER_LENGTH
+from app.core.logger import get_logger
 from app.data.rescrape_queue import RescrapeQueue
 from app.data.ticker import parse_ticker
 
 router = APIRouter(prefix="/rescrape", tags=["Rescrape"])
+logger = get_logger()
 
 
 class RescrapeRequestBody(BaseModel):
-    ticker: str
+    ticker: str = Field(max_length=MAX_TICKER_LENGTH)
+
+
+def _enqueue(ticker: str) -> None:
+    try:
+        RescrapeQueue().schedule(ticker)
+    except OSError:
+        logger.exception("Could not queue rescrape | ticker=%s", ticker)
 
 
 @router.post("", status_code=status.HTTP_202_ACCEPTED)
-def schedule_rescrape(payload: RescrapeRequestBody):
-    """Prioritize one fundamentals refresh in the existing scheduled worker."""
+def schedule_rescrape(payload: RescrapeRequestBody, background: BackgroundTasks):
+    """Accept a fundamentals refresh; queueing happens after the response."""
     ticker = parse_ticker(payload.ticker.strip().replace(" ", ""))
     if not ticker:
         raise HTTPException(
@@ -21,9 +31,5 @@ def schedule_rescrape(payload: RescrapeRequestBody):
             detail="ticker must use EXCHANGE:SYMBOL format",
         )
 
-    request, already_queued = RescrapeQueue().schedule(ticker.key)
-    return {
-        "ticker": request.ticker,
-        "status": "already_queued" if already_queued else "queued",
-        "requested_at": request.requested_at,
-    }
+    background.add_task(_enqueue, ticker.key)
+    return {"ticker": ticker.key, "status": "accepted"}

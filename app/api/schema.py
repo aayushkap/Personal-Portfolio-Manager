@@ -20,12 +20,18 @@ schemas needed unless strict typing is required later.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Literal, Optional, List
+from typing import Annotated, Literal, Optional, List
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, StringConstraints, field_validator, model_validator
 
 from app.services.filters import DateRange, PortfolioFilters
 from pydantic import Field
+
+# Input bounds keep a single request from forcing unbounded parsing or work.
+MAX_TICKER_LENGTH = 64
+MAX_LIST_ITEMS = 200
+ShortStr = Annotated[str, StringConstraints(max_length=MAX_TICKER_LENGTH)]
+ShortStrList = Annotated[list[ShortStr], Field(max_length=MAX_LIST_ITEMS)]
 
 
 class PerformanceRequest(BaseModel):
@@ -33,10 +39,10 @@ class PerformanceRequest(BaseModel):
         default_factory=lambda: (date.today() - timedelta(days=120))
     )
     end_date: date = Field(default_factory=lambda: date.today())
-    instruments: Optional[List[str]] = None
-    sectors: Optional[List[str]] = None
+    instruments: Optional[ShortStrList] = None
+    sectors: Optional[ShortStrList] = None
     include_events: bool = False
-    overlays: List[str] = Field(default_factory=list)
+    overlays: ShortStrList = Field(default_factory=list)
     breakdown: bool = False
     period_returns: bool = False
 
@@ -91,9 +97,9 @@ class FilterRequest(BaseModel):
     """
 
     date_range: DateRangeRequest = DateRangeRequest()
-    sectors: Optional[list[str]] = None
-    exchanges: Optional[list[str]] = None
-    tickers: Optional[list[str]] = None
+    sectors: Optional[ShortStrList] = None
+    exchanges: Optional[ShortStrList] = None
+    tickers: Optional[ShortStrList] = None
 
     def to_filters(self) -> PortfolioFilters:
         """Converts the API request schema into the service-layer domain object."""
@@ -126,7 +132,7 @@ class PerformancePageRequest(BaseModel):
     date_range: DateRangeRequest = Field(default_factory=DateRangeRequest)
     include_dividends: bool = True
     benchmark_mode: Literal["blended", "single"] = "blended"
-    benchmark_indices: list[str] | None = None
+    benchmark_indices: ShortStrList | None = None
     x_axis: Literal[
         "volatility_annualized_pct",
         "max_drawdown_pct",

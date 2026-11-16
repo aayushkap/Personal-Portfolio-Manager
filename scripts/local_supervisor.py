@@ -167,7 +167,7 @@ def start() -> None:
 
     subprocess.run([str(python), "-m", "app.data.bootstrap"], cwd=ROOT_DIR, check=True)
 
-    bind = os.getenv("PBE_BIND", "0.0.0.0:8080")
+    bind = os.getenv("PBE_BIND", "127.0.0.1:8080")
     api = _start_process(
         [
             str(python),

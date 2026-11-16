@@ -1,9 +1,9 @@
 # app/api/__init_.py
 
 import time
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Depends, FastAPI, Request
 
 from dotenv import load_dotenv
 from app.api.overview import router as overview
@@ -17,12 +17,28 @@ from app.api.quote import router as quote
 from app.api.system import router as system
 from app.api.rescrape import router as rescrape
 from app.core.logger import get_logger
+from app.core.security import SECURITY_HEADERS, load_api_secret, require_api_secret
 
 load_dotenv()
 
 logger = get_logger()
 
-app = FastAPI(title="HSFW BE")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Refuse to start without a strong shared secret.
+    load_api_secret()
+    yield
+
+
+app = FastAPI(
+    title="HSFW BE",
+    lifespan=lifespan,
+    dependencies=[Depends(require_api_secret)],
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 app.include_router(overview)
 app.include_router(analytics)
 app.include_router(correlation)
@@ -34,13 +50,13 @@ app.include_router(quote)
 app.include_router(system)
 app.include_router(rescrape)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response
 
 
 @app.middleware("http")
@@ -71,5 +87,5 @@ if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run(
-        "app.api:app", host="0.0.0.0", port=8080, reload=False, access_log=False
+        "app.api:app", host="127.0.0.1", port=8080, reload=False, access_log=False
     )

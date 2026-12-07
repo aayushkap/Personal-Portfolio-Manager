@@ -54,10 +54,10 @@ STOCKANALYSIS_DEBUG_SCREENSHOT_DIR = Path(
 OHLC_MARKET_SESSIONS: dict[str, dict[str, object]] = {
     "ADX": {"open": "10:00", "close": "15:00", "weekdays": (0, 1, 2, 3, 4)},
     "DFM": {"open": "10:00", "close": "15:00", "weekdays": (0, 1, 2, 3, 4)},
-    "LSE": {"open": "10:00", "close": "17:30", "weekdays": (0, 1, 2, 3, 4)},
+    "LSE": {"open": "11:00", "close": "19:30", "weekdays": (0, 1, 2, 3, 4)},
     # TradingView symbols and the configured FTSE benchmark can use these aliases.
-    "LON": {"open": "10:00", "close": "17:30", "weekdays": (0, 1, 2, 3, 4)},
-    "FTSE": {"open": "10:00", "close": "17:30", "weekdays": (0, 1, 2, 3, 4)},
+    "LON": {"open": "11:00", "close": "19:30", "weekdays": (0, 1, 2, 3, 4)},
+    "FTSE": {"open": "11:00", "close": "19:30", "weekdays": (0, 1, 2, 3, 4)},
     "DEFAULT": {
         "open": "17:30",
         "close": "00:00",
@@ -143,6 +143,12 @@ BENCHMARKS: dict[str, dict] = {
         "label": "Utilities Select Sector SPDR Fund",
         "exchange": "AMEX",
         "symbol": "XLU",
+        "type": "etf",
+    },
+    "AMEX:XLP": {
+        "label": "Consumer Staples Select Sector SPDR Fund",
+        "exchange": "AMEX",
+        "symbol": "XLP",
         "type": "etf",
     },
     "FTSE-UKX": {

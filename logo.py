@@ -21,6 +21,7 @@ def get_logo(exchange, ticker):
 
 tests = [
     # US stocks
+    ("NASDAQ", "ADBE"),
     ("NASDAQ", "NVDA"),
     ("NYSE", "JPM"),
     ("NYSE", "BRK.B"),

@@ -37,6 +37,18 @@ _FAILURE_THRESHOLD = 3
 _scrape_cooldown_until: dict[str, float] = {}
 _next_fundamentals_scrape_at = 0.0
 _source_cooldown_until = 0.0
+_STOCKANALYSIS_SKIP_TAG = "NO_STOCKANALYSIS"
+
+
+def _has_tag(tags: object, expected: str) -> bool:
+    """Check a sheet's plus-separated tags without depending on casing."""
+    if isinstance(tags, str):
+        values = tags.split("+")
+    elif isinstance(tags, (list, tuple, set)):
+        values = tags
+    else:
+        return False
+    return any(str(tag).strip().casefold() == expected.casefold() for tag in values)
 
 
 def _fundamentals_seconds_until_next_scrape() -> float:
@@ -325,6 +337,21 @@ async def fundamentals_drip_job() -> str:
                         # A watchlist classification (for example, ETF) also
                         # applies when the ticker appears in transactions.
                         all_info[key]["tags"] = item["tags"]
+
+            # Price history is refreshed separately from TradingView. This tag
+            # opts an instrument out of StockAnalysis fundamentals scraping only.
+            skipped_stockanalysis = [
+                key
+                for key, info in all_info.items()
+                if _has_tag(info.get("tags"), _STOCKANALYSIS_SKIP_TAG)
+            ]
+            for key in skipped_stockanalysis:
+                del all_info[key]
+            if skipped_stockanalysis:
+                logger.info(
+                    "Skipping StockAnalysis by watchlist tag: %s",
+                    ", ".join(skipped_stockanalysis),
+                )
 
             if not all_info:
                 logger.info("No tickers found in sheets — nothing to scrape.")

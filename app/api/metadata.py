@@ -9,6 +9,7 @@ from app.services.overview import OverviewModule
 from app.services.overlays import OverlayResolver
 from app.services.technicals import TECHNICAL_CATALOGUE
 from app.data.gsheet import GSheet_Manager
+from app.data.fx import load_fx_rates
 
 router = APIRouter(prefix="/metadata", tags=["Metadata"])
 
@@ -54,6 +55,11 @@ def get_metadata(module: OverviewModule = Depends(get_overview_module)):
                 "available_technicals": list(TECHNICAL_CATALOGUE),
                 "watchlist": watchlist_tickers,
             }
+
+        # Native -> AED rates, so the UI can show an AED hint beside
+        # native amounts without touching any core calculation.
+        result["fx_rates"] = load_fx_rates()
+        result["base_currency"] = "AED"
 
         _metadata_cache = result
         _metadata_cache_expires_at = time.monotonic() + _CACHE_TTL_SECONDS

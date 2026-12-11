@@ -20,7 +20,7 @@ schemas needed unless strict typing is required later.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Annotated, Literal, Optional, List
+from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, StringConstraints, field_validator, model_validator
 

@@ -319,11 +319,35 @@ async def fundamentals_drip_job() -> str:
             gs = GSheet_Manager()
             transactions = gs.fetch_transactions()
             watchlist = gs.fetch_watchlist()
+            confirmed_dividends = gs.fetch_confirmed_dividends(
+                force_refresh=True, unavailable_as_none=True
+            )
+            dividends_available = confirmed_dividends is not None
+            confirmed_dividends = confirmed_dividends or []
 
             purchases_map: dict[str, list] = defaultdict(list)
             for txn in transactions:
                 if key := txn.get("ticker"):
                     purchases_map[key].append(txn)
+
+            dividends_map: dict[str, list] = defaultdict(list)
+            for dividend in confirmed_dividends:
+                if key := dividend.get("ticker"):
+                    dividends_map[key].append(dividend)
+            # Sheet row order is not meaningful; compare the actual entries.
+            for entries in dividends_map.values():
+                entries.sort(
+                    key=lambda row: tuple(
+                        str(row.get(field) or "")
+                        for field in (
+                            "received_date",
+                            "shares_held",
+                            "dividend_per_share",
+                            "total_dividend",
+                            "tax_paid",
+                        )
+                    )
+                )
 
             all_info: dict[str, dict] = {}
             for txn in transactions:
@@ -378,8 +402,11 @@ async def fundamentals_drip_job() -> str:
                     missing_tickers.append(key)
                     continue
 
-                # Priority 2: purchase details changed since last scrape
-                if cached_data.get("purchase_details") != purchases_map[key]:
+                # Priority 2: transaction or confirmed dividend details changed
+                if cached_data.get("purchase_details") != purchases_map[key] or (
+                    dividends_available
+                    and cached_data.get("confirmed_dividends", []) != dividends_map[key]
+                ):
                     updated_tickers.append(key)
                     continue
 
@@ -480,6 +507,8 @@ async def fundamentals_drip_job() -> str:
                 if not obj.has_usable_result(scrape):
                     raise RuntimeError("scrape returned no usable source sections")
                 scrape["purchase_details"] = purchases_map[target_key]
+                if dividends_available:
+                    scrape["confirmed_dividends"] = dividends_map[target_key]
                 cache.save(target_key, scrape)
                 logger.info("Fundamentals saved: %s", target_key)
 
@@ -511,6 +540,8 @@ async def fundamentals_drip_job() -> str:
                 # stops appearing as Priority 2 on the next cycle.
                 existing = cache.load(target_key) or {}
                 existing["purchase_details"] = purchases_map[target_key]
+                if dividends_available:
+                    existing["confirmed_dividends"] = dividends_map[target_key]
                 cache.save(target_key, existing)
                 if manual_rescrape:
                     rescrape_queue.discard(manual_rescrape)
@@ -532,6 +563,8 @@ async def fundamentals_drip_job() -> str:
                     )
 
                 existing["purchase_details"] = purchases_map[target_key]
+                if dividends_available:
+                    existing["confirmed_dividends"] = dividends_map[target_key]
                 cache.save(target_key, existing)
                 if manual_rescrape:
                     rescrape_queue.discard(manual_rescrape)

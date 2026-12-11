@@ -24,9 +24,7 @@ def get_watchlist(module: WatchlistModule = Depends(get_watchlist_module)):
 def get_watchlist_detail(
     ticker: str = Path(max_length=MAX_TICKER_LENGTH),
     timeframe: str = Query("1m", pattern="^(1d|1w|1m|3m|6m|1y|5y|all)$"),
-    overlays: list[ShortStr] = Query(
-        default_factory=list, max_length=MAX_LIST_ITEMS
-    ),
+    overlays: list[ShortStr] = Query(default_factory=list, max_length=MAX_LIST_ITEMS),
     module: WatchlistModule = Depends(get_watchlist_module),
 ):
     return module.get_watchlist_detail(

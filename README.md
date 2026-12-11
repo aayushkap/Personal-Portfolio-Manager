@@ -425,19 +425,20 @@ repeat updates the existing bar rather than creating a duplicate.
 
 ### Fundamentals write sequence
 
-The fundamentals drip job builds a queue from transactions and watchlist
-entries. Its priority is:
+The fundamentals drip job builds a queue from transactions, confirmed dividend
+entries, and watchlist entries. Its priority is:
 
 1. Tickers that have never been scraped.
-2. Tickers whose purchase details changed.
+2. Tickers whose purchase details or confirmed dividend entries changed.
 3. Tickers not yet refreshed during the current ISO week.
 
 Only one ticker is selected for each drip run. The scraper has a bounded timeout
 and tracks consecutive failures. Repeated failures place a ticker into cooldown
 so one broken external page cannot block the entire queue.
 
-After a successful scrape, the worker adds the current purchase details and
-publishes the ticker cache atomically.
+After a successful scrape, the worker records the current purchase details and
+confirmed dividend entries in the ticker cache. Dividend sheet changes are
+checked on each drip run, bypassing the sheet's normal 12-hour in-process cache.
 
 ### Lightweight scheduled jobs
 

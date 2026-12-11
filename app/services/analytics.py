@@ -337,6 +337,7 @@ class AnalyticsModule(BaseModule):
             amount_per_share = div["amount_per_share_aed"]
             shares = div["shares_held"]
             total_aed = div["total_aed"]
+            div_currency = (div.get("currency") or "AED") or "AED"
             status = div["status"]
 
             if not amount_per_share or not shares or shares <= 0:
@@ -362,6 +363,13 @@ class AnalyticsModule(BaseModule):
             )
 
             amount = round(float(total_aed), 2)
+            # Display only: the native figures mirror `amount`/`amount_per_share`
+            # so the UI can lead with native and keep AED as a hint. Totals,
+            # yields and every aggregate below stay AED.
+            amount_native = self.hql.fx.convert(amount, "AED", div_currency)
+            per_share_native = self.hql.fx.convert(
+                round(float(amount_per_share), 4), "AED", div_currency
+            )
 
             events.append(
                 {
@@ -372,6 +380,13 @@ class AnalyticsModule(BaseModule):
                     "amount_per_share": round(float(amount_per_share), 4),
                     "shares": round(float(shares), 6),
                     "amount": amount,
+                    "currency": div_currency,
+                    "amount_native": round(amount_native, 2)
+                    if amount_native is not None
+                    else None,
+                    "amount_per_share_native": round(per_share_native, 4)
+                    if per_share_native is not None
+                    else None,
                     "status": event_status,
                 }
             )

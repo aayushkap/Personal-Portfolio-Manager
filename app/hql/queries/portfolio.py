@@ -367,6 +367,7 @@ class PortfolioQuery(PortfolioReturnsMixin):
                 "shares_held",
                 "amount_per_share_aed",
                 "total_aed",
+                "currency",
                 "status",
             ]
         )
@@ -422,6 +423,9 @@ class PortfolioQuery(PortfolioReturnsMixin):
                         "shares_held": shares_held,
                         "amount_per_share_aed": round(amount_aed, 6),
                         "total_aed": round(shares_held * amount_aed, 2),
+                        # Display only: lets the UI show the native figure with
+                        # an AED hint. Every amount above stays AED.
+                        "currency": div_currency or ticker_currency or "AED",
                         "status": "pending",
                     }
                 )
@@ -474,6 +478,10 @@ class PortfolioQuery(PortfolioReturnsMixin):
                 if per_share_aed is not None
                 else 0.0,
                 "total_aed": net_aed,
+                "currency": gross_currency
+                or per_share_currency
+                or fallback_currency
+                or "AED",
                 "status": "received",
             }
             if match_index is None:
@@ -704,9 +712,7 @@ class PortfolioQuery(PortfolioReturnsMixin):
 
         key = {"position": "ticker", "sector": "sector", "exchange": "exchange"}[by]
         grouped = (
-            holdings.groupby(key, dropna=False)[
-                ["market_value_aed", "cost_basis_aed"]
-            ]
+            holdings.groupby(key, dropna=False)[["market_value_aed", "cost_basis_aed"]]
             .sum()
             .sort_values("market_value_aed", ascending=False)
         )

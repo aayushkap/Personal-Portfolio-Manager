@@ -78,11 +78,13 @@ class ConfirmedDividendTests(unittest.TestCase):
                 "shares_held",
                 "amount_per_share_aed",
                 "total_aed",
+                "currency",
                 "status",
             ],
         )
         row = divs.iloc[0]
         self.assertEqual(row["status"], "received")
+        self.assertEqual(row["currency"], "USD")
         self.assertEqual(row["ex_date"], date(2026, 9, 1))
         self.assertEqual(row["pay_date"], date(2026, 9, 17))
         self.assertEqual(row["total_aed"], 3.91)

@@ -89,7 +89,9 @@ class GSheet_Manager:
             traceback.print_exc()
             return []
 
-    def fetch_confirmed_dividends(self) -> list[dict]:
+    def fetch_confirmed_dividends(
+        self, *, force_refresh: bool = False, unavailable_as_none: bool = False
+    ) -> list[dict] | None:
         """Return confirmed broker payments from the dividends sheet.
 
         The result is intentionally kept in memory only.  The Google Sheet is
@@ -102,11 +104,12 @@ class GSheet_Manager:
             if (
                 cls._dividends_cache is not None
                 and now - cls._dividends_cache_at < cls._DIVIDENDS_CACHE_TTL_SECONDS
+                and not force_refresh
             ):
                 return [dict(row) for row in cls._dividends_cache]
 
             if not cls.DIVIDENDS_GID:
-                return []
+                return None if unavailable_as_none else []
 
             try:
                 with self._open_sheet() as sh:
@@ -115,6 +118,8 @@ class GSheet_Manager:
                 parsed = self._format_confirmed_dividends(rows)
             except Exception:
                 logger.exception("Failed to fetch confirmed dividends sheet")
+                if unavailable_as_none:
+                    return None
                 # A transient Sheets failure must not erase a previously
                 # confirmed receipt during this process's lifetime.
                 return (
